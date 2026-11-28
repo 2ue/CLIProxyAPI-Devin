@@ -24,8 +24,8 @@ jobs:
           set -euo pipefail
           git fetch origin fork-main:refs/remotes/origin/fork-main
           git merge-base --is-ancestor HEAD origin/fork-main
-          if [[ "$GITHUB_REF_TYPE" == tag && ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo 'Release tags must use vMAJOR.MINOR.PATCH.' >&2
+          if [[ "$GITHUB_REF_TYPE" == tag && ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-2ue\.[0-9]+$ ]]; then
+            echo 'Release tags must use vMAJOR.MINOR.PATCH-2ue.REVISION.' >&2
             exit 1
           fi
           if [[ "$GITHUB_REF_TYPE" != tag && "$GITHUB_REF_NAME" != fork-main ]]; then
