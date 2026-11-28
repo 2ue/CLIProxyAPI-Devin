@@ -7,3 +7,5 @@ Read [baseline](baseline/README.md), then the active plan. User instructions and
 | Plan | Status | Current Phase | Last Landed | Next Target |
 | --- | --- | --- | --- | --- |
 | [Devin client compatibility](plans/devin-client-compatibility/README.md) | Complete | Complete | eaa8df00 deployed; six native production tasks passed | Observe upstream availability |
+
+| [Fork account management](plans/fork-account-management/README.md) | In Progress | Repository inventory | Local fork-main preserved | Account onboarding and owner-scoped releases |
