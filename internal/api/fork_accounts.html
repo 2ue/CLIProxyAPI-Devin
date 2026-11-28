@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPA 账号新增</title>
+<style>body{font:16px system-ui;max-width:800px;margin:40px auto;padding:0 20px;background:#10141c;color:#e6edf6}input,textarea,select,button{font:inherit;background:#202a3b;color:inherit;border:1px solid #4d6080;border-radius:6px;padding:10px;box-sizing:border-box}input,textarea{width:100%;margin:8px 0 20px}textarea{min-height:160px}button{cursor:pointer;margin:6px 8px 6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#9ecbff}section{margin-top:30px}label{display:block}</style>
+<h1>CPA 账号新增</h1><p>使用本服务现有的管理密钥。此页直接调用原生管理 API，不增加账号或登录层。</p>
+<label>管理密钥<input id="key" type="password" autocomplete="off"></label>
+<section><h2>JSON / RT 文本导入</h2><p>Google Antigravity 账号支持 JSON 对象、账号数组和 RT 文本；每次最多 100 个，验证后保存。其他平台的原生凭据 JSON 可在原管理面板导入。</p>
+<select id="format"><option value="json">JSON</option><option value="text">RT 文本（每行一个）</option></select>
+<input id="file" type="file" accept=".json,.txt,application/json,text/plain"><textarea id="content" spellcheck="false" autocomplete="off" aria-label="账号 JSON 或 RT 文本"></textarea>
+<button id="import">验证并导入</button></section>
+<section><h2>手动登录</h2><select id="provider"><option value="antigravity">Antigravity</option><option value="devin">Devin</option><option value="codex">Codex</option><option value="claude">Claude</option></select>
+<button id="login">生成授权链接</button><p><a id="url" target="_blank" rel="noopener noreferrer"></a></p>
+<label>服务器远程登录时，粘贴授权完成后的完整回调网址<input id="callback" autocomplete="off"></label><button id="finish">提交回调</button><button id="status">检查登录状态</button></section>
+<pre id="result" role="status"></pre><p><a href="/management.html">原管理面板</a></p>
+<script>
+const $=id=>document.getElementById(id);let state="";
+async function api(path,body){const r=await fetch('/v8/management/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+$('key').value,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw Error(data.error?.message||data.error||'HTTP '+r.status);return data}
+function show(data){$('result').textContent=typeof data==='string'?data:JSON.stringify(data,null,2)}
+async function run(button,action){button.disabled=true;try{await action()}catch(e){show(e.message)}finally{button.disabled=false}}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2097152){show('文件不能超过 2 MiB');return}$('content').value=await f.text();$('format').value=f.name.toLowerCase().endsWith('.json')?'json':'text'};
+$('import').onclick=e=>run(e.target,async()=>{const result=await api('oauth/import?provider=antigravity',{format:$('format').value,content:$('content').value});$('content').value='';$('file').value='';show(result)});
+$('login').onclick=e=>run(e.target,async()=>{const r=await api('oauth/auth-url?provider='+encodeURIComponent($('provider').value));state=r.state||'';const url=new URL(r.url);if(url.protocol!=='https:')throw Error('授权链接协议错误');$('url').href=url.href;$('url').textContent='打开授权页面';show('完成授权后提交回调网址，或检查登录状态。')});
+$('finish').onclick=e=>run(e.target,async()=>{show(await api('oauth/callback',{provider:$('provider').value,redirect_url:$('callback').value}));$('callback').value=''});
+$('status').onclick=e=>run(e.target,async()=>show(await api('oauth/status?state='+encodeURIComponent(state))));
+</script></html>
