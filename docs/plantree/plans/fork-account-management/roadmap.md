@@ -1,16 +1,14 @@
 # Roadmap
 
 ## Done
-- Preserve CPA 5860823a on local fork-main and safety tag.
-- Verify GitHub identity 2ue through temporary SSH SOCKS tunnel.
+- Fork branch rules, JSON/RT/manual onboarding, GHCR release and server 17 deployment.
 
 ## In Progress
-- Inspect forks and upstream account flows.
+- Gemini CLI parameter compatibility and native token counting.
+- Recreate sk Gemini upstream accounts while retaining groups and downstream API keys.
 
 ## Next
-- Publish fork-main before resetting main; record governance.
-- Implement missing account formats and ACP-Ant Gemini API.
-- Validate and publish GHCR images; keep Docker Hub disabled.
+- Publish patches, deploy, run native and CLI/tool regression tests, record evidence.
 
 ## Deferred
-- Production deployment on server 17.
+- Exact Google tokenizer and ACP sampling control, unavailable from upstream transport.

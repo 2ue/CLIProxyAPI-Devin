@@ -227,9 +227,13 @@ func (e *DevinExecutor) Refresh(ctx context.Context, auth *cliproxyauth.Auth) (*
 }
 
 // CountTokens provides token counting for Devin requests.
-func (e *DevinExecutor) CountTokens(_ context.Context, _ *cliproxyauth.Auth, req cliproxyexecutor.Request, _ cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
+func (e *DevinExecutor) CountTokens(_ context.Context, _ *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
 	// Devin has no standalone token count endpoint; estimate via length heuristic.
 	promptTokens := int64(len(req.Payload) / 4)
+	if opts.SourceFormat == sdktranslator.FormatGemini {
+		return cliproxyexecutor.Response{Payload: translatorcommon.GeminiTokenCountJSON(promptTokens),
+			Headers: http.Header{"X-Cpa-Token-Count": []string{"estimated"}}}, nil
+	}
 	out := []byte(fmt.Sprintf(`{"total_tokens":%d,"input_tokens":%d}`, promptTokens, promptTokens))
 	return cliproxyexecutor.Response{Payload: out}, nil
 }

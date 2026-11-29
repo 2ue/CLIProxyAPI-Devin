@@ -40,6 +40,26 @@ func TestDevinExecutorIdentifierAndFormat(t *testing.T) {
 	}
 }
 
+func TestDevinCountTokensMatchesSourceProtocol(t *testing.T) {
+	exec := NewDevinExecutor(&config.Config{})
+	for _, format := range []sdktranslator.Format{sdktranslator.FormatGemini, sdktranslator.FormatClaude, sdktranslator.FormatOpenAI} {
+		resp, err := exec.CountTokens(context.Background(), nil, cliproxyexecutor.Request{Payload: []byte(`{"contents":[{"parts":[{"text":"hello"}]}]}`)}, cliproxyexecutor.Options{SourceFormat: format})
+		if err != nil {
+			t.Fatal(err)
+		}
+		key := "input_tokens"
+		if format == sdktranslator.FormatGemini {
+			key = "totalTokens"
+		}
+		if got := ojson.GetBytesNoCopy(resp.Payload, key); !got.Exists() || got.Int() <= 0 {
+			t.Fatalf("format %s: missing positive %s: %s", format, key, resp.Payload)
+		}
+		if format == sdktranslator.FormatGemini && ojson.GetBytesNoCopy(resp.Payload, "total_tokens").Exists() {
+			t.Fatalf("Gemini response contains OpenAI count field: %s", resp.Payload)
+		}
+	}
+}
+
 func TestDevinExecutorPrepareRequest(t *testing.T) {
 	exec := NewDevinExecutor(&config.Config{})
 	auth := &cliproxyauth.Auth{
