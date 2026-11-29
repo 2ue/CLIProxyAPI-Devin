@@ -1,12 +1,9 @@
 # Implementation status
 
-Current Phase: execute-ready; Gemini CLI compatibility and sk reconfiguration
-Last Landed: GHCR fork releases deployed to server 17, 2026-11-29
-Next Target: publish compatibility patch, deploy one service at a time, rebuild sk Gemini accounts and test native calls
-Active TODO:
-- ACP: accept validated topK with explicit transport limitation; estimated native countTokens.
-- CPA: return Gemini totalTokens for Devin count requests.
-- Verify sk generation, streaming, tool continuation and Gemini CLI.
-- Preserve sk groups and downstream API keys; remove unused external bridge.
+Current Phase: completed
+Last Landed: Gemini compatibility patches released and deployed to server 17; sk Gemini accounts recreated, 2026-11-29
+Next Target: ordinary maintenance; exact upstream sampling/tokenization remains unavailable
+Active TODO: none
 Blocked By: none
-Last Verified: local ACP HTTP contracts and CPA count regression/build passed, 2026-11-29
+Last Verified: native count/generate/SSE across all three services passed via sk. Gemini CLI 0.36.0 read_file tests passed for all three (2 requests, 0 errors, 1 tool success each). Original key values/IDs/group bindings preserved. Evidence: local Desktop/17新镜像部署-2026-11-29/sk-rebuild/ and remote /root/docker-compose/sub2api-kiro/gemini-rebuild-20261129/.
+Releases: ACP v1.5.10-2ue.4 (a21b031); CPA v8.1.9-2ue.2 (6955e296).
