@@ -249,7 +249,7 @@ func (h *Host) ApplyConfig(ctx context.Context, cfg *config.Config) {
 		h.rebuildActivePluginMapsLocked(nil)
 		h.snapshot.Store(emptySnapshot())
 		h.mu.Unlock()
-		h.refreshThinkingProviders(nil)
+		h.refreshCapabilityRegistries(nil)
 		return
 	}
 
@@ -263,7 +263,7 @@ func (h *Host) ApplyConfig(ctx context.Context, cfg *config.Config) {
 		h.rebuildActivePluginMapsLocked(nil)
 		h.snapshot.Store(emptySnapshot())
 		h.mu.Unlock()
-		h.refreshThinkingProviders(nil)
+		h.refreshCapabilityRegistries(nil)
 		return
 	}
 	files = h.withLoadedPluginFallbacks(files, rc.Items, desiredVersions)
@@ -463,7 +463,7 @@ func (h *Host) ApplyConfig(ctx context.Context, cfg *config.Config) {
 		h.finishUsageReplacement(id)
 	}
 	readyUsagePluginIDs = nil
-	h.refreshThinkingProviders(records)
+	h.refreshCapabilityRegistries(records)
 	for _, fields := range hotReloadLogs {
 		log.WithFields(fields).Info("pluginhost: plugin hot reloaded")
 	}
@@ -776,7 +776,7 @@ func (h *Host) detachPlugin(ctx context.Context, id string) bool {
 	for _, target := range targets {
 		h.closeHostHTTPPluginResources(target.id, target.callbackInstance)
 	}
-	h.refreshThinkingProviders(records)
+	h.refreshCapabilityRegistries(records)
 	h.RegisterFrontendAuthProviders()
 	for _, target := range targets {
 		if target.client != nil {
@@ -931,7 +931,7 @@ func (h *Host) ShutdownAllContext(ctx context.Context) {
 	if h.modelStreams != nil {
 		h.modelStreams.closeAll()
 	}
-	h.refreshThinkingProviders(nil)
+	h.refreshCapabilityRegistries(nil)
 	h.RegisterFrontendAuthProviders()
 	for id, request := range loading {
 		h.cleanupCanceledPluginLoad(id, request)

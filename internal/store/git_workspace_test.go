@@ -162,7 +162,11 @@ func TestGitFastForwardPreservesModesLinksAndUnrelatedEdits(t *testing.T) {
 	}
 	for name, executable := range map[string]bool{"script": true, "regular": false} {
 		info, errStat := os.Lstat(filepath.Join(adir, name))
-		if errStat != nil || !info.Mode().IsRegular() || (info.Mode().Perm()&0o111 != 0) != executable {
+		if errStat != nil || !info.Mode().IsRegular() {
+			t.Fatalf("%s: %v, %v", name, info, errStat)
+		}
+		// Windows has no executable bit, so only the file kind is meaningful there.
+		if runtime.GOOS != "windows" && (info.Mode().Perm()&0o111 != 0) != executable {
 			t.Fatalf("%s: %v, %v", name, info, errStat)
 		}
 	}

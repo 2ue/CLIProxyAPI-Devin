@@ -2,6 +2,7 @@ package pluginhost
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/MoeForge/moego/json"
 	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
@@ -52,6 +53,8 @@ type rpcCapabilities struct {
 	StreamChunkInterceptor            bool                         `json:"response_stream_interceptor"`
 	WebSocketResponseObserver         bool                         `json:"websocket_response_observer"`
 	ThinkingApplier                   bool                         `json:"thinking_applier"`
+	UsageParser                       bool                         `json:"usage_parser,omitempty"`
+	ProviderProfiles                  []pluginapi.ProviderProfile  `json:"provider_profiles,omitempty"`
 	UsagePlugin                       bool                         `json:"usage_plugin"`
 	CommandLinePlugin                 bool                         `json:"command_line_plugin"`
 	ManagementAPI                     bool                         `json:"management_api"`
@@ -141,6 +144,14 @@ type rpcWebSocketResponseEvent struct {
 type rpcThinkingApplyRequest struct {
 	pluginapi.ThinkingApplyRequest
 	HostCallbackID string `json:"host_callback_id,omitempty"`
+}
+
+type rpcUsageParseRequest struct {
+	pluginapi.UsageParseRequest
+}
+
+type rpcUsageFormatsResponse struct {
+	Formats []string `json:"formats"`
 }
 
 type rpcManagementRequest struct {
@@ -261,11 +272,40 @@ func rpcCapabilitiesFromPlugin(plugin pluginapi.Plugin) rpcCapabilities {
 		StreamChunkInterceptor:            caps.StreamChunkInterceptor != nil,
 		WebSocketResponseObserver:         caps.WebSocketResponseObserver != nil,
 		ThinkingApplier:                   caps.ThinkingApplier != nil,
+		UsageParser:                       caps.UsageParser != nil,
+		ProviderProfiles:                  normalizeRPCProviderProfiles(caps.ProviderProfiles),
 		UsagePlugin:                       caps.UsagePlugin != nil,
 		CommandLinePlugin:                 caps.CommandLinePlugin != nil,
 		ManagementAPI:                     caps.ManagementAPI != nil,
 		QuotaProvider:                     caps.QuotaProvider != nil,
 	}
+}
+
+// normalizeRPCProviderProfiles canonicalizes declared provider keys and drops
+// duplicates so a registration cannot register one provider twice.
+func normalizeRPCProviderProfiles(profiles []pluginapi.ProviderProfile) []pluginapi.ProviderProfile {
+	if len(profiles) == 0 {
+		return nil
+	}
+	out := make([]pluginapi.ProviderProfile, 0, len(profiles))
+	seen := make(map[string]struct{}, len(profiles))
+	for _, profile := range profiles {
+		provider := strings.ToLower(strings.TrimSpace(profile.Provider))
+		if provider == "" {
+			continue
+		}
+		if _, exists := seen[provider]; exists {
+			continue
+		}
+		seen[provider] = struct{}{}
+		profile.Provider = provider
+		profile.DisplayName = strings.TrimSpace(profile.DisplayName)
+		out = append(out, profile)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 func marshalRPCResult(v any) ([]byte, error) {

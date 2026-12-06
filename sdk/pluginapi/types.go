@@ -172,6 +172,23 @@ type Capabilities struct {
 	ManagementAPI ManagementAPI
 	// QuotaProvider surfaces credential quota and billing information for management clients.
 	QuotaProvider QuotaProvider
+	// ProviderProfiles declares host integration attributes for the provider keys
+	// this plugin owns. Honored from schema version 11 onward.
+	ProviderProfiles []ProviderProfile
+	// UsageParser reports token accounting for executor output formats this plugin
+	// owns. Honored from schema version 11 onward.
+	UsageParser UsageParser
+}
+
+// ProviderProfile declares host integration attributes for one provider key.
+type ProviderProfile struct {
+	// Provider is the provider key owned by the plugin, matched case-insensitively.
+	Provider string `json:"provider"`
+	// DisplayName is the user-facing label for management clients.
+	DisplayName string `json:"display_name,omitempty"`
+	// WebSearch declares native web search support on the provider execution path.
+	// Nil keeps the host treating the capability as unknown.
+	WebSearch *bool `json:"web_search,omitempty"`
 }
 
 // ExecutorModelScope declares which model-registration paths a plugin executor supports.
@@ -1704,6 +1721,136 @@ type UsagePlugin interface {
 	HandleUsage(context.Context, UsageRecord)
 }
 
+// UsagePhase selects the payload kind offered to a usage parser.
+type UsagePhase string
+
+const (
+	// UsagePhaseResponse offers one complete non-streaming response body.
+	UsagePhaseResponse UsagePhase = "response"
+	// UsagePhaseStreamEvent offers one streaming event or line.
+	UsagePhaseStreamEvent UsagePhase = "stream_event"
+	// UsagePhaseStreamTTFT offers one streaming event for first-token detection.
+	UsagePhaseStreamTTFT UsagePhase = "stream_ttft"
+)
+
+// UsageParseRequest carries one payload for usage accounting.
+type UsageParseRequest struct {
+	// Format is the executor output format that produced Payload.
+	Format string
+	// Phase selects the payload kind.
+	Phase UsagePhase
+	// Payload is the raw executor output: a whole response for
+	// UsagePhaseResponse, or one stream event for the stream phases.
+	Payload []byte
+}
+
+// UsageParseResponse returns the accounting for one payload.
+type UsageParseResponse struct {
+	// Handled reports whether the plugin recognized the payload. When false, the
+	// host falls back to its built-in protocol parsing for the format.
+	Handled bool
+	// Detail carries the token counters found in Payload. UsagePhaseStreamEvent
+	// values are merged into the request totals with the same monotonic rules the
+	// host applies to built-in formats, so a parser should report the counters the
+	// event itself carries rather than re-sending earlier totals.
+	Detail UsageDetail
+	// FirstToken reports that Payload carried the first model token of the
+	// stream. The host records time-to-first-token when it is true.
+	FirstToken bool
+}
+
+// UsageCacheDetails mirrors the host prompt cache configuration counters.
+type UsageCacheDetails struct {
+	Mode                    string
+	TTL                     string
+	Retention               string
+	Ephemeral5mInputTokens  *int64
+	Ephemeral30mInputTokens *int64
+	Ephemeral1hInputTokens  *int64
+	Ephemeral12hInputTokens *int64
+	ByTTL                   map[string]int64
+}
+
+// UsageToolDetails mirrors the host server-side tool execution counters.
+type UsageToolDetails struct {
+	WebSearchCalls         *int64
+	WebSearchQueries       *int64
+	WebFetchCalls          *int64
+	NumSearchResults       *int64
+	NumSourcesUsed         *int64
+	NumServerSideToolsUsed *int64
+	ToolCallsRequested     *int64
+	ToolCallsExecuted      *int64
+	XSearchCalls           *int64
+	XPostsFetched          *int64
+	XUsersFetched          *int64
+	CodeExecutionCalls     *int64
+	FileSearchCalls        *int64
+	MCPCalls               *int64
+	DocumentSearchCalls    *int64
+	ImageGenerationCalls   *int64
+	Extra                  map[string]int64
+}
+
+// UsageIteration mirrors one host usage.iterations[] entry.
+type UsageIteration struct {
+	Type                     string
+	Model                    string
+	InputTokens              *int64
+	OutputTokens             *int64
+	ThinkingTokens           *int64
+	ReasoningTokens          *int64
+	CacheReadInputTokens     *int64
+	CacheCreationInputTokens *int64
+	CacheCreation5mTokens    *int64
+	CacheCreation1hTokens    *int64
+	CacheCreation            *UsageCacheDetails
+}
+
+// UsageImageDetails mirrors the host image generation attributes.
+type UsageImageDetails struct {
+	Size           string
+	Resolution     string
+	ImageSize      string
+	AspectRatio    string
+	Quality        string
+	Background     string
+	OutputFormat   string
+	ResponseFormat string
+	MimeType       string
+	InputFidelity  string
+}
+
+// UsageMediaCounts mirrors the host media item counters.
+type UsageMediaCounts struct {
+	PromptMedia     *int64
+	CompletionMedia *int64
+	PromptAudio     *int64
+	AudioSeconds    *float64
+}
+
+// UsageCostDetails mirrors upstream-reported cost information.
+type UsageCostDetails struct {
+	Cost                             *float64
+	CostInUSDTicks                   *int64
+	IsBYOK                           *bool
+	UpstreamInferenceCost            *float64
+	UpstreamInferencePromptCost      *float64
+	UpstreamInferenceCompletionsCost *float64
+}
+
+// UsageParser reports token accounting for plugin-owned executor output formats.
+//
+// It lets a plugin provider that speaks a custom wire format keep accurate token,
+// cache, reasoning, web search, and image accounting instead of falling back to
+// OpenAI-shaped parsing.
+type UsageParser interface {
+	// Formats lists the executor output formats owned by this parser.
+	Formats() []string
+	// ParseUsage returns the accounting for one payload.
+	ParseUsage(context.Context, UsageParseRequest) (UsageParseResponse, error)
+}
+
 // CommandLinePlugin declares and handles plugin-owned command-line flags.
 type CommandLinePlugin interface {
 	RegisterCommandLine(context.Context, CommandLineRegistrationRequest) (CommandLineRegistrationResponse, error)
@@ -1948,11 +2095,17 @@ type UsageDetail struct {
 	CacheCreationTokens int64
 	// TotalTokens is the total token count.
 	TotalTokens int64
+	// ResponseServiceTier is the service tier reported by the upstream response.
+	ResponseServiceTier string
 
 	// CacheCreation5mTokens is the optional 5-minute TTL cache creation token count.
 	CacheCreation5mTokens *int64
+	// CacheCreation30mTokens is the optional 30-minute TTL cache creation token count.
+	CacheCreation30mTokens *int64
 	// CacheCreation1hTokens is the optional 1-hour TTL cache creation token count.
 	CacheCreation1hTokens *int64
+	// CacheCreation12hTokens is the optional 12-hour TTL cache creation token count.
+	CacheCreation12hTokens *int64
 	// TextInputTokens is the optional text input token count.
 	TextInputTokens *int64
 	// ImageInputTokens is the optional image input token count.
@@ -1975,6 +2128,35 @@ type UsageDetail struct {
 	ImageOutputTokens *int64
 	// AudioOutputTokens is the optional audio output token count.
 	AudioOutputTokens *int64
+	// AcceptedPredictionTokens is the optional accepted speculative prediction token count.
+	AcceptedPredictionTokens *int64
+	// RejectedPredictionTokens is the optional rejected speculative prediction token count.
+	RejectedPredictionTokens *int64
+
+	// CacheDetails carries prompt cache configuration and TTL-bucketed write counts.
+	CacheDetails *UsageCacheDetails
+	// WebSearchRequests is the optional server-side web search request count.
+	WebSearchRequests *int64
+	// ImageCount is the optional generated image count.
+	ImageCount *int64
+	// RequestedImageDetails carries image attributes requested by the client.
+	RequestedImageDetails *UsageImageDetails
+	// ImageDetails carries image attributes reported by the upstream.
+	ImageDetails *UsageImageDetails
+	// MediaCounts carries prompt and completion media item counts.
+	MediaCounts *UsageMediaCounts
+	// ToolUsageDetails carries structured server-side tool execution counters.
+	ToolUsageDetails *UsageToolDetails
+	// Iterations carries per-iteration usage reported in usage.iterations[].
+	Iterations *[]UsageIteration
+	// CostDetails carries upstream-reported cost information.
+	CostDetails *UsageCostDetails
+	// Speed is the upstream-reported generation speed.
+	Speed string
+	// InferenceGeo is the upstream-reported inference geography.
+	InferenceGeo string
+	// UpstreamServiceTier is the service tier the upstream billed for.
+	UpstreamServiceTier string
 }
 
 // QuotaProvider surfaces credential quota, balance, and billing information for management clients.

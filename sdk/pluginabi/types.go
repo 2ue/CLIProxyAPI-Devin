@@ -38,7 +38,10 @@ const (
 	// Version 10 lets a plugin expose multiple OAuth/auth provider identifiers and
 	// per-entry display metadata via auth.identifier (identifiers/entries) or
 	// Capabilities.AuthProviders / MultiAuthProvider / AuthProviderEntries.
-	SchemaVersion uint32 = 10
+	// Version 11 lets a plugin declare provider profiles (display name and native
+	// web search capability for the provider keys it owns) and a usage parser
+	// (usage.formats / usage.parse) for executor output formats it owns.
+	SchemaVersion uint32 = 11
 	// SchemaVersionStreamChunkOmitRequestBody is the first schema version that omits
 	// request bodies on payload stream-chunk interceptor calls.
 	SchemaVersionStreamChunkOmitRequestBody uint32 = 3
@@ -66,6 +69,10 @@ const (
 	// SchemaVersionMultiAuthProviders is the first schema version where a plugin
 	// may register multiple auth provider identifiers.
 	SchemaVersionMultiAuthProviders uint32 = 10
+	// SchemaVersionProviderProfiles is the first schema version where a plugin may
+	// declare provider profiles (display name, native web search capability) and a
+	// usage parser for the executor output formats it owns.
+	SchemaVersionProviderProfiles uint32 = 11
 )
 
 const (
@@ -120,6 +127,11 @@ const (
 	MethodThinkingApply      = "thinking.apply"
 
 	MethodUsageHandle = "usage.handle"
+
+	// MethodUsageFormats lists the executor output formats a usage parser owns.
+	MethodUsageFormats = "usage.formats"
+	// MethodUsageParse asks a usage parser for the accounting of one payload.
+	MethodUsageParse = "usage.parse"
 
 	MethodCommandLineRegister = "command_line.register"
 	MethodCommandLineExecute  = "command_line.execute"

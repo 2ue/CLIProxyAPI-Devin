@@ -29,11 +29,14 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 }
 
 func TestMethodNamesAreStable(t *testing.T) {
-	if SchemaVersion != 10 {
-		t.Fatalf("SchemaVersion = %d, want 10", SchemaVersion)
+	if SchemaVersion != 11 {
+		t.Fatalf("SchemaVersion = %d, want 11", SchemaVersion)
 	}
 	if SchemaVersionMultiAuthProviders != 10 {
 		t.Fatalf("SchemaVersionMultiAuthProviders = %d, want 10", SchemaVersionMultiAuthProviders)
+	}
+	if SchemaVersionProviderProfiles != 11 {
+		t.Fatalf("SchemaVersionProviderProfiles = %d, want 11", SchemaVersionProviderProfiles)
 	}
 	if SchemaVersionWebSocketResponseObserver != 4 {
 		t.Fatalf("SchemaVersionWebSocketResponseObserver = %d, want 4", SchemaVersionWebSocketResponseObserver)
@@ -145,6 +148,12 @@ func TestMethodNamesAreStable(t *testing.T) {
 func TestSchedulerPickMethodName(t *testing.T) {
 	if MethodSchedulerPick != "scheduler.pick" {
 		t.Fatalf("MethodSchedulerPick = %q", MethodSchedulerPick)
+	}
+	if MethodUsageFormats != "usage.formats" {
+		t.Fatalf("MethodUsageFormats = %q", MethodUsageFormats)
+	}
+	if MethodUsageParse != "usage.parse" {
+		t.Fatalf("MethodUsageParse = %q", MethodUsageParse)
 	}
 	if MethodModelRoute != "model.route" {
 		t.Fatalf("MethodModelRoute = %q", MethodModelRoute)

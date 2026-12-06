@@ -287,6 +287,24 @@ func (l *testSymbolLookup) Call(ctx context.Context, method string, request []by
 		}
 		l.active.Capabilities.UsagePlugin.HandleUsage(ctx, record)
 		return marshalRPCResult(rpcEmptyResponse{})
+	case pluginabi.MethodUsageFormats:
+		if l.active.Capabilities.UsageParser == nil {
+			return nil, fmt.Errorf("missing usage parser")
+		}
+		return marshalRPCResult(rpcUsageFormatsResponse{Formats: l.active.Capabilities.UsageParser.Formats()})
+	case pluginabi.MethodUsageParse:
+		if l.active.Capabilities.UsageParser == nil {
+			return nil, fmt.Errorf("missing usage parser")
+		}
+		var req pluginapi.UsageParseRequest
+		if errUnmarshal := json.Unmarshal(request, &req); errUnmarshal != nil {
+			return nil, errUnmarshal
+		}
+		resp, errParse := l.active.Capabilities.UsageParser.ParseUsage(ctx, req)
+		if errParse != nil {
+			return nil, errParse
+		}
+		return marshalRPCResult(resp)
 	case pluginabi.MethodQuotaIdentifier:
 		if l.active.Capabilities.QuotaProvider == nil {
 			return nil, fmt.Errorf("missing quota provider")

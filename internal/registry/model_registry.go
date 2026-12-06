@@ -14,6 +14,7 @@ import (
 
 	"github.com/MoeForge/moego/json"
 	misc "github.com/router-for-me/CLIProxyAPI/v8/internal/misc"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/providercaps"
 	log "github.com/sirupsen/logrus"
 )
 
@@ -357,6 +358,11 @@ func responsesWebSearchProviderPathSupport(provider string) *bool {
 	default:
 		if strings.HasPrefix(provider, "openai-compatible-") {
 			return boolPointer(false)
+		}
+		// A provider profile may declare the capability for a provider this switch
+		// does not know, typically a plugin provider.
+		if support := providercaps.WebSearchSupport(provider); support != nil {
+			return support
 		}
 		return nil
 	}

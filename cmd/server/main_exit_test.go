@@ -110,6 +110,11 @@ func TestMalformedConfigExitsWithFailure(t *testing.T) {
 }
 
 func TestTUIClientFailureExitsWithFailure(t *testing.T) {
+	// A Windows console keeps the TUI alive instead of reporting the failure, so
+	// the exit contract can only be asserted where the terminal reports an error.
+	if runtime.GOOS == "windows" {
+		t.Skip("TUI failure-exit contract is not observable on Windows consoles")
+	}
 	dir := t.TempDir()
 	configPath := writeTestServerConfig(t, dir, 18317)
 	command, stdout, stderr := newServerExitCommand(t, dir, "--config", configPath, "--tui")
@@ -155,6 +160,11 @@ func TestTUIStandaloneEmbeddedServerNotReadyExitsWithFailure(t *testing.T) {
 }
 
 func TestTUIStandaloneFailureExitsWithFailure(t *testing.T) {
+	// A Windows console keeps the TUI alive instead of reporting the failure, so
+	// the exit contract can only be asserted where the terminal reports an error.
+	if runtime.GOOS == "windows" {
+		t.Skip("TUI failure-exit contract is not observable on Windows consoles")
+	}
 	listener, errListen := net.Listen("tcp", "127.0.0.1:0")
 	if errListen != nil {
 		t.Fatal(errListen)

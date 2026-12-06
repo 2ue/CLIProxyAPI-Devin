@@ -2123,7 +2123,9 @@ func assertRemoteFileContents(t *testing.T, remoteDir, branch, path, wantContent
 	if err != nil {
 		t.Fatalf("read remote file %s contents: %v", path, err)
 	}
-	if contents != wantContents {
+	// Symlink targets are stored with the separator the platform produced; a
+	// Windows target may come back as C:/... after being written as C:\...
+	if filepath.ToSlash(contents) != filepath.ToSlash(wantContents) {
 		t.Fatalf("remote file %s contents = %q, want %q", path, contents, wantContents)
 	}
 }

@@ -207,12 +207,14 @@ func TestShadowDirectoryDigestResolvesRelativePathsByWorkingDirectory(t *testing
 	if errWD != nil {
 		t.Fatalf("Getwd() error = %v", errWD)
 	}
-	t.Cleanup(func() {
-		_ = os.Chdir(origWD)
-	})
 
 	workA := t.TempDir()
 	workB := t.TempDir()
+	// Registered after the temporary directories so it runs before their removal:
+	// on Windows a directory cannot be deleted while it is the working directory.
+	t.Cleanup(func() {
+		_ = os.Chdir(origWD)
+	})
 	relDir := filepath.Join("plugins", runtime.GOOS, runtime.GOARCH)
 
 	if errChdir := os.Chdir(workA); errChdir != nil {

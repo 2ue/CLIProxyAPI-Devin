@@ -43,6 +43,10 @@ type rpcThinkingApplier struct {
 	*rpcPluginAdapter
 }
 
+type rpcUsageParser struct {
+	*rpcPluginAdapter
+}
+
 type rpcQuotaProvider struct {
 	*rpcPluginAdapter
 	identifier string
@@ -241,6 +245,12 @@ func registerRPCPlugin(ctx context.Context, host *Host, id string, client plugin
 	}
 	if resp.Capabilities.ThinkingApplier {
 		plugin.Capabilities.ThinkingApplier = rpcThinkingApplier{rpcPluginAdapter: adapter}
+	}
+	if schemaVersion >= pluginabi.SchemaVersionProviderProfiles {
+		if resp.Capabilities.UsageParser {
+			plugin.Capabilities.UsageParser = rpcUsageParser{rpcPluginAdapter: adapter}
+		}
+		plugin.Capabilities.ProviderProfiles = append([]pluginapi.ProviderProfile(nil), resp.Capabilities.ProviderProfiles...)
 	}
 	if resp.Capabilities.UsagePlugin {
 		plugin.Capabilities.UsagePlugin = adapter
@@ -626,6 +636,25 @@ func (a rpcProviderExecutor) Identifier() string {
 
 func (a rpcThinkingApplier) Identifier() string {
 	return callPluginIdentifier(context.Background(), a.client, pluginabi.MethodThinkingIdentifier)
+}
+
+func (a rpcUsageParser) Formats() []string {
+	resp, errCall := callPlugin[rpcUsageFormatsResponse](context.Background(), a.client, pluginabi.MethodUsageFormats, struct{}{})
+	if errCall != nil {
+		log.WithField("plugin_id", a.id).Warnf("pluginhost: usage.formats failed: %v", errCall)
+		return nil
+	}
+	formats := make([]string, 0, len(resp.Formats))
+	for _, format := range resp.Formats {
+		if trimmed := strings.ToLower(strings.TrimSpace(format)); trimmed != "" {
+			formats = append(formats, trimmed)
+		}
+	}
+	return formats
+}
+
+func (a rpcUsageParser) ParseUsage(ctx context.Context, req pluginapi.UsageParseRequest) (pluginapi.UsageParseResponse, error) {
+	return callPlugin[pluginapi.UsageParseResponse](ctx, a.client, pluginabi.MethodUsageParse, rpcUsageParseRequest{UsageParseRequest: req})
 }
 
 func (a *rpcPluginAdapter) ParseAuth(ctx context.Context, req pluginapi.AuthParseRequest) (pluginapi.AuthParseResponse, error) {

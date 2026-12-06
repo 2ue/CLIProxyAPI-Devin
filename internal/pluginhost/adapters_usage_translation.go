@@ -9,7 +9,9 @@ import (
 	"sync"
 
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/logging"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/providercaps"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
 	coreusage "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/usage"
 	"github.com/router-for-me/CLIProxyAPI/v8/sdk/pluginapi"
@@ -102,6 +104,8 @@ func (h *Host) fusePlugin(id, method string, recovered any) {
 	h.fused[id] = fmt.Sprintf("%s panic: %v", method, recovered)
 	h.mu.Unlock()
 	thinking.UnregisterPluginProviders(id)
+	providercaps.UnregisterOwner(id)
+	helps.UnregisterPluginUsageParsers(id)
 	log.WithField("plugin_id", id).WithField("method", method).Errorf("pluginhost: plugin panic recovered: %v\n%s", recovered, debug.Stack())
 }
 
@@ -632,28 +636,7 @@ func (a *usageAdapter) HandleUsage(ctx context.Context, record coreusage.Record)
 			StatusCode: record.Fail.StatusCode,
 			Body:       record.Fail.Body,
 		},
-		Detail: pluginapi.UsageDetail{
-			InputTokens:           record.Detail.InputTokens,
-			OutputTokens:          record.Detail.OutputTokens,
-			ReasoningTokens:       record.Detail.ReasoningTokens,
-			CachedTokens:          record.Detail.CachedTokens,
-			CacheReadTokens:       record.Detail.CacheReadTokens,
-			CacheCreationTokens:   record.Detail.CacheCreationTokens,
-			TotalTokens:           record.Detail.TotalTokens,
-			CacheCreation5mTokens: coreusage.CloneInt64Ptr(record.Detail.CacheCreation5mTokens),
-			CacheCreation1hTokens: coreusage.CloneInt64Ptr(record.Detail.CacheCreation1hTokens),
-			TextInputTokens:       coreusage.CloneInt64Ptr(record.Detail.TextInputTokens),
-			ImageInputTokens:      coreusage.CloneInt64Ptr(record.Detail.ImageInputTokens),
-			AudioInputTokens:      coreusage.CloneInt64Ptr(record.Detail.AudioInputTokens),
-			VideoInputTokens:      coreusage.CloneInt64Ptr(record.Detail.VideoInputTokens),
-			FileInputTokens:       coreusage.CloneInt64Ptr(record.Detail.FileInputTokens),
-			CachedTextTokens:      coreusage.CloneInt64Ptr(record.Detail.CachedTextTokens),
-			CachedImageTokens:     coreusage.CloneInt64Ptr(record.Detail.CachedImageTokens),
-			CachedAudioTokens:     coreusage.CloneInt64Ptr(record.Detail.CachedAudioTokens),
-			TextOutputTokens:      coreusage.CloneInt64Ptr(record.Detail.TextOutputTokens),
-			ImageOutputTokens:     coreusage.CloneInt64Ptr(record.Detail.ImageOutputTokens),
-			AudioOutputTokens:     coreusage.CloneInt64Ptr(record.Detail.AudioOutputTokens),
-		},
+		Detail:          pluginUsageDetailFromCore(record.Detail),
 		ResponseHeaders: cloneHeader(record.ResponseHeaders),
 	})
 }

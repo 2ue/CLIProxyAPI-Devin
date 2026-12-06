@@ -10,9 +10,19 @@ import (
 )
 
 // ParsePluginExecutorResponseUsage extracts token usage from a non-streaming plugin executor response.
+//
+// A plugin-registered parser for the same protocol takes precedence over the
+// built-in protocol table, so a plugin provider with a custom wire format can
+// report its own accounting. When the plugin parser declines the payload, or
+// panics, the built-in table answers exactly as before.
 func ParsePluginExecutorResponseUsage(protocol string, payload []byte) usage.Detail {
 	if len(payload) == 0 {
 		return usage.Detail{}
+	}
+	if parser := pluginUsageParserFor(protocol); parser != nil {
+		if detail, handled := safePluginParseResponseUsage(parser, protocol, payload); handled {
+			return detail
+		}
 	}
 	switch strings.ToLower(strings.TrimSpace(protocol)) {
 	case "claude":
@@ -52,9 +62,17 @@ func parseResponsesPluginExecutorUsage(payload []byte) usage.Detail {
 }
 
 // ObservePluginExecutorStreamUsage parses streaming chunks and updates a stream usage buffer.
+//
+// Plugin-registered parsers for the protocol run first; an unhandled chunk falls
+// through to the built-in protocol table.
 func ObservePluginExecutorStreamUsage(protocol string, payload []byte, buffer *StreamUsageBuffer) {
 	if buffer == nil || len(payload) == 0 {
 		return
+	}
+	if parser := pluginUsageParserFor(protocol); parser != nil {
+		if safePluginObserveStreamUsage(parser, protocol, payload, buffer) {
+			return
+		}
 	}
 	switch strings.ToLower(strings.TrimSpace(protocol)) {
 	case "claude":
@@ -98,11 +116,19 @@ func ObservePluginExecutorStreamUsage(protocol string, payload []byte, buffer *S
 }
 
 // ObservePluginExecutorStreamTTFT inspects a streaming payload and records TTFT on the reporter.
+//
+// A plugin-registered parser for the protocol runs first; when it does not
+// handle the payload the built-in token-event detection applies.
 func ObservePluginExecutorStreamTTFT(protocol string, reporter *UsageReporter, payload []byte) {
 	if reporter == nil || len(payload) == 0 {
 		return
 	}
 	reporter.RecordFirstPacket()
+	if parser := pluginUsageParserFor(protocol); parser != nil {
+		if safePluginObserveStreamTTFT(parser, protocol, payload, reporter) {
+			return
+		}
+	}
 	switch strings.ToLower(strings.TrimSpace(protocol)) {
 	case "claude":
 		ObserveClaudeTokenEvent(reporter, payload)

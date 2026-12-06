@@ -1402,6 +1402,10 @@ observability:
 # Existing native flags/routes and higher-priority plugin flags/routes cannot be replaced.
 # Plugin list Management API reads Logo and ConfigFields from plugin metadata for management UI display.
 # Per-plugin enabled only controls plugins.configs.<pluginID>.enabled and does not implicitly change global plugins.enabled.
+# Schema 11 plugins may also declare "provider_profiles" (display name and native
+# web search capability for the provider keys they own) and a "usage_parser"
+# capability ("usage.formats" / "usage.parse") for executor output formats the
+# host does not know. See docs/plugins.md.
 plugins:
   enabled: false
   dir: "plugins"
